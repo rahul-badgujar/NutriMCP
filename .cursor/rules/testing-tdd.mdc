@@ -1,0 +1,154 @@
+---
+description: Test-Driven Development (TDD) principles and testing requirements
+globs: ["**/*.py", "tests/**/*.py"]
+alwaysApply: true
+---
+
+# Test-Driven Development (TDD)
+
+## TDD Cycle: Red-Green-Refactor
+
+### Red Phase
+1. Write a failing test that specifies desired behavior
+2. Test should be specific and focused on one behavior
+3. Run test to confirm it fails (red)
+
+### Green Phase
+1. Write minimal code to make test pass
+2. Don't optimize yet, just make it work
+3. Run test to confirm it passes (green)
+
+### Refactor Phase
+1. Improve code structure and readability
+2. Ensure tests still pass after refactoring
+3. Remove duplication, improve naming
+
+## Test Structure
+
+Use Arrange-Act-Assert pattern:
+
+```python
+def test_create_food_with_valid_data_returns_food_object():
+    """Test that create_food with valid data returns food object."""
+    # Arrange: Set up test data
+    food_data = FoodCreate(
+        name="Test Food",
+        serving_size="100g",
+        calories=NutritionValue(value=200, unit="kcal")
+    )
+    
+    # Act: Call the function
+    result = create_food(food_data)
+    
+    # Assert: Verify the result
+    assert result.name == "Test Food"
+    assert result.calories == 200.0
+```
+
+## Test Naming Convention
+
+Pattern: `test_<function>_<scenario>_<expected_result>`
+
+Examples:
+- `test_create_food_with_valid_data_returns_food_object`
+- `test_meal_create_empty_foods_fails`
+- `test_nutrition_value_negative_fails`
+- `test_get_daily_summary_with_goals_calculates_progress`
+
+## Test Categories
+
+### Unit Tests (`tests/unit/`)
+- Test individual functions in isolation
+- Mock external dependencies (Supabase client)
+- Fast execution (< 100ms per test)
+- **Required coverage**: 100% for validation logic, 90% for business logic
+
+### Integration Tests (`tests/integration/`)
+- Test MCP tools end-to-end
+- Use test database or mocked Supabase
+- Test complete workflows
+- **Required coverage**: 90% for MCP tools
+
+### Migration Tests (`tests/migrations/`)
+- Verify migrations are idempotent
+- Test migrations can run multiple times safely
+- **Required coverage**: 80%
+
+## Coverage Requirements
+
+- **Minimum overall**: 80% code coverage
+- **Critical paths**: 100% coverage (database operations, MCP tools)
+- **Validation logic**: 100% coverage (Pydantic models)
+- **Configuration**: Can skip (simple assignments)
+
+## Mocking External Dependencies
+
+Always mock Supabase client for unit tests:
+
+```python
+@patch('mcp_server.db')
+def test_create_food_mcp_tool(mock_db):
+    """Test food creation MCP tool with mocked database."""
+    from mcp_server import create_food
+    
+    # Arrange
+    mock_db.create_food.return_value = Food(...)
+    
+    # Act
+    result = create_food(name="Test", serving_size="100g")
+    
+    # Assert
+    assert result["success"] is True
+    mock_db.create_food.assert_called_once()
+```
+
+## Fixtures
+
+Use pytest fixtures for reusable test data:
+
+```python
+@pytest.fixture
+def sample_food():
+    """Reusable food object for tests."""
+    return Food(
+        id="food-123",
+        name="Test Food",
+        serving_size="100g",
+        calories=200.0,
+        protein=25.0,
+        ...
+    )
+
+def test_with_fixture(sample_food):
+    """Use fixture in test."""
+    assert sample_food.name == "Test Food"
+```
+
+## Running Tests
+
+```bash
+# Run all tests
+pytest
+
+# Run with coverage
+pytest --cov=. --cov-report=html
+
+# Run specific test file
+pytest tests/unit/test_models.py
+
+# Run specific test
+pytest tests/unit/test_models.py::test_create_food_with_valid_data
+
+# Verbose mode
+pytest -v
+```
+
+## Before Committing
+
+Always verify:
+- [ ] All tests pass
+- [ ] Code coverage meets minimum requirements (80%)
+- [ ] Tests written before implementation (TDD)
+- [ ] Tests cover happy path and edge cases
+- [ ] Tests are independent and isolated
+- [ ] Test names are descriptive

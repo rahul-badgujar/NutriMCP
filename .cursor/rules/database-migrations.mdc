@@ -1,0 +1,78 @@
+---
+description: Database migration best practices and guidelines
+globs: ["migrations/**/*.sql", "migrations.py"]
+alwaysApply: false
+---
+
+# Database Migrations
+
+## Creating Migrations
+
+1. **File naming**: `migrations/00X_description.sql`
+   - Use next sequential version number (001, 002, 003, etc.)
+   - Use snake_case for description
+   - Example: `002_add_water_tracking.sql`
+
+2. **Use idempotent operations**: Always use `IF NOT EXISTS` and `IF EXISTS`
+   ```sql
+   CREATE TABLE IF NOT EXISTS new_table (...);
+   CREATE INDEX IF NOT EXISTS idx_name ON table(column);
+   ALTER TABLE table_name ADD COLUMN IF NOT EXISTS column_name type;
+   ```
+
+3. **Add descriptive comments**: Start each migration with explanation
+   ```sql
+   -- Add water tracking functionality
+   -- Tracks daily water intake in milliliters
+   ```
+
+4. **One logical change per migration**: Don't combine unrelated schema changes
+
+5. **Test on development database first**: Before committing, verify migration works
+
+6. **Never modify existing migrations**: Create new migration to fix issues
+
+## Migration Content
+
+**Good migration structure:**
+```sql
+-- Migration: Add water tracking
+-- Purpose: Enable users to log daily water intake
+-- Date: 2024-01-15
+
+CREATE TABLE IF NOT EXISTS water_logs (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    amount_ml INTEGER NOT NULL CHECK (amount_ml > 0),
+    logged_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_water_logs_logged_at 
+ON water_logs(logged_at);
+
+COMMENT ON TABLE water_logs IS 'Daily water intake tracking';
+```
+
+## Migration Best Practices
+
+- Include rollback strategy in comments for complex migrations
+- Use transactions for multi-step migrations
+- Update `migrations/README.md` with migration entry
+- Test idempotency (run migration twice, should not error)
+- Consider data migration separately from schema migration
+
+## Automatic Migrations
+
+Migrations run automatically on server startup:
+- Pending migrations are detected
+- Applied in numerical order
+- Tracked in `schema_migrations` table
+- Failures are logged with clear instructions
+
+## Manual Migration Recording
+
+If applying manually through Supabase SQL Editor:
+```sql
+INSERT INTO schema_migrations (version, name) 
+VALUES (2, 'add_water_tracking');
+```

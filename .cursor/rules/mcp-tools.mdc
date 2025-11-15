@@ -1,0 +1,158 @@
+---
+description: Guidelines for creating MCP tools in mcp_server.py
+globs: ["mcp_server.py"]
+alwaysApply: false
+---
+
+# MCP Tools Guidelines
+
+## MCP Tool Structure
+
+Every MCP tool follows this pattern:
+
+```python
+@mcp.tool()
+def tool_name(
+    param1: str,
+    param2: Optional[int] = None
+) -> dict:
+    """
+    One-line description of what the tool does.
+    
+    Detailed description explaining the tool's purpose,
+    behavior, and any important notes.
+    
+    Args:
+        param1: Description of first parameter
+        param2: Description of optional second parameter
+    
+    Returns:
+        Dictionary with 'success', 'data', and optional 'message' or 'error'
+    """
+    try:
+        # 1. Validate and transform inputs
+        validated_data = Model(param1=param1, param2=param2)
+        
+        # 2. Call database layer
+        result = db.operation(validated_data)
+        
+        # 3. Return structured response
+        return {
+            "success": True,
+            "data": result.model_dump(),
+            "message": "Operation completed successfully"
+        }
+    except Exception as e:
+        return {
+            "success": False,
+            "error": str(e)
+        }
+```
+
+## MCP Tool Best Practices
+
+1. **Thin wrapper pattern**: MCP tools should be thin wrappers around database operations
+2. **Input validation**: Use Pydantic models for validation
+3. **Consistent responses**: Always return dict with 'success' field
+4. **Error handling**: Catch exceptions and return structured errors
+5. **Documentation**: Comprehensive docstrings with Args and Returns
+6. **Type hints**: All parameters and return types must be typed
+
+## Response Structure
+
+**Success response:**
+```python
+{
+    "success": True,
+    "data": {...},  # The main result data
+    "message": "Optional success message"
+}
+```
+
+**Error response:**
+```python
+{
+    "success": False,
+    "error": "User-friendly error message",
+    "details": {...}  # Optional error details
+}
+```
+
+## Tool Naming
+
+- Use clear, verb-based names: `create_food`, `log_meal`, `get_daily_summary`
+- Avoid ambiguous names: `process`, `handle`, `do_thing`
+- Be consistent with CRUD patterns:
+  - `create_*` for creating resources
+  - `get_*` for fetching resources
+  - `list_*` for fetching multiple resources
+  - `update_*` or `edit_*` for updates
+  - `delete_*` for deletions
+
+## Input Handling
+
+**Date/time parameters:**
+```python
+def get_meals(
+    start_date: Optional[str] = None,  # ISO format string
+    end_date: Optional[str] = None
+) -> dict:
+    # Parse dates if provided
+    parsed_start = datetime.fromisoformat(start_date) if start_date else None
+    parsed_end = datetime.fromisoformat(end_date) if end_date else None
+```
+
+**Complex objects:**
+```python
+def log_meal(
+    meal_name: str,
+    foods: List[dict]  # List of {food_id, quantity}
+) -> dict:
+    # Parse into Pydantic models
+    meal_foods = [MealFoodInput(**food) for food in foods]
+    meal_data = MealCreate(meal_name=meal_name, foods=meal_foods)
+```
+
+## Tool Organization
+
+Group related tools with clear comments:
+
+```python
+# ============ FOOD MANAGEMENT TOOLS ============
+
+@mcp.tool()
+def create_food(...):
+    pass
+
+@mcp.tool()
+def list_foods(...):
+    pass
+
+@mcp.tool()
+def delete_food(...):
+    pass
+
+# ============ MEAL MANAGEMENT TOOLS ============
+
+@mcp.tool()
+def log_meal(...):
+    pass
+```
+
+## Testing MCP Tools
+
+Every MCP tool must have integration tests:
+
+```python
+@patch('mcp_server.db')
+def test_create_food_success(mock_db):
+    """Test creating food through MCP tool."""
+    from mcp_server import create_food
+    
+    mock_db.create_food.return_value = Food(...)
+    
+    result = create_food(name="Test", serving_size="100g")
+    
+    assert result["success"] is True
+    assert result["data"]["name"] == "Test"
+```

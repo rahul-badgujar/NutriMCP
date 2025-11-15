@@ -1,0 +1,87 @@
+---
+description: SOLID principles enforcement for clean architecture
+globs: ["**/*.py"]
+alwaysApply: true
+---
+
+# SOLID Principles
+
+## Single Responsibility Principle (SRP)
+
+Each class/function has ONE reason to change.
+
+**✅ Good Example:**
+```python
+def create_food(food_data: FoodCreate) -> Food:
+    """Create food in database."""
+    return db.create_food(food_data)
+
+def log_food_creation(food: Food) -> None:
+    """Log food creation event."""
+    logger.info(f"Created {food.name}")
+```
+
+**❌ Bad Example:**
+```python
+def create_and_log_food(name, serving_size, calories):
+    # Validates, creates, logs, and notifies - too many responsibilities
+    if not name:
+        raise ValueError("Name required")
+    food = db.insert_food(name, serving_size, calories)
+    logger.info(f"Created {name}")
+    send_email(f"New food: {name}")
+    return food
+```
+
+## Open/Closed Principle (OCP)
+
+Extend functionality through new migration files, not by modifying existing ones. Add new MCP tools without changing existing tool implementations.
+
+**✅ Good Example:**
+```python
+UNIT_CONVERSIONS = {
+    "kg": 1000,
+    "lb": 453.592,
+    # Add new units here without changing code
+}
+
+def convert_to_grams(value, unit):
+    return value * UNIT_CONVERSIONS.get(unit, 1.0)
+```
+
+**❌ Bad Example:**
+```python
+def convert_to_grams(value, unit):
+    if unit == "kg":
+        return value * 1000
+    elif unit == "lb":
+        return value * 453.592
+    # Have to modify this function for each new unit
+```
+
+## Liskov Substitution Principle (LSP)
+
+All Pydantic models should be usable interchangeably where their base types are expected. Database methods return consistent types (domain models, not raw dicts).
+
+## Interface Segregation Principle (ISP)
+
+MCP tools have focused, single-purpose interfaces. Models are specific to their use case (FoodCreate vs Food vs FoodUpdate). Don't force tools to depend on parameters they don't need.
+
+## Dependency Inversion Principle (DIP)
+
+Depend on abstractions (Pydantic models) not concrete implementations.
+
+**✅ Good Example:**
+```python
+def create_meal(meal_data: MealCreate) -> Meal:
+    # Depends on database interface
+    return db.create_meal(meal_data)
+```
+
+**❌ Bad Example:**
+```python
+def create_meal(meal_name, foods):
+    # Directly depends on Supabase
+    supabase = create_client(URL, KEY)
+    result = supabase.table("meals").insert(...)
+```

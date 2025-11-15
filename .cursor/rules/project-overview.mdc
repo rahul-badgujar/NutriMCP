@@ -1,0 +1,44 @@
+---
+description: NutriMCP project overview and core architecture principles
+globs: ["**/*.py"]
+alwaysApply: true
+---
+
+# NutriMCP Project Overview
+
+NutriMCP is a headless personal nutrition tracking system using FastMCP and Supabase. All interactions happen conversationally through MCP tools - no frontend, no UI. Clean architecture, clarity, correctness, and long-term maintainability are paramount.
+
+## System Architecture
+
+**LLM ↔ MCP Server (FastMCP) ↔ Supabase**
+
+All logic lives in MCP tools, all data in Supabase.
+
+## Module Responsibilities
+
+- `config.py`: Environment configuration only
+- `models.py`: Data models and validation only  
+- `database.py`: Database operations only
+- `mcp_server.py`: MCP tool definitions only
+- `migrations.py`: Schema migrations only
+
+## Data Flow
+
+1. LLM calls MCP tool with structured input
+2. MCP tool validates input using Pydantic models
+3. Database layer executes queries and returns domain objects
+4. MCP tool serializes response as JSON
+5. LLM receives structured response
+
+## Standard Units
+
+- **Calories**: kcal (kilocalories)
+- **All Macros**: grams (g) for protein, carbs, fat, fiber, sugar, saturated_fat
+- **Input Flexibility**: Accept various units, convert to standard on storage
+- **Output Consistency**: Always return values in standard units
+
+## Key Principles
+
+- **Separation of Concerns**: Business logic stays in database layer, MCP tools are thin wrappers
+- **Database Migrations**: All schema changes go through versioned migration files in `migrations/`
+- **Single User System**: No user_id needed in queries, simplified for personal use

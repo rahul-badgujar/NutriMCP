@@ -1,0 +1,111 @@
+---
+description: Clean coding practices and style guidelines
+globs: ["**/*.py"]
+alwaysApply: true
+---
+
+# Clean Coding Practices
+
+## Naming Conventions
+
+- **Functions/Methods**: `snake_case`, verb-based
+  - Examples: `create_food`, `get_meals`, `calculate_summary`
+- **Classes**: `PascalCase`, noun-based
+  - Examples: `Food`, `Meal`, `MigrationRunner`
+- **Variables**: `snake_case`, descriptive
+  - Examples: `meal_time`, `nutrition_totals`, `applied_count`
+- **Constants**: `UPPER_SNAKE_CASE`
+  - Examples: `SUPABASE_URL`, `UNIT_CONVERSIONS`
+- **Private**: Prefix with `_`
+  - Examples: `_internal_helper`, `_validate_input`
+
+## Function Design
+
+- **Keep functions small**: Ideally < 20 lines, max 50 lines
+- **Single responsibility**: One function does one thing well
+- **Clear return types**: Always specify return type hints
+- **Fail fast**: Validate inputs early, return errors immediately
+- **Avoid side effects**: Functions should be predictable
+
+## Type Hints
+
+Always use type hints on all function signatures:
+
+```python
+from typing import Optional, List, Dict
+
+def create_food(food_data: FoodCreate) -> Food:
+    """Create a new food entry."""
+    pass
+
+def get_meals(
+    start_date: Optional[datetime] = None,
+    limit: Optional[int] = None
+) -> List[Meal]:
+    """Get meals with optional filtering."""
+    pass
+```
+
+## Documentation
+
+All public functions must have Google-style docstrings:
+
+```python
+def complex_function(param1: str, param2: int) -> dict:
+    """
+    One-line summary of what function does.
+    
+    Longer description if needed, explaining behavior,
+    edge cases, and any important details.
+    
+    Args:
+        param1: Description of first parameter
+        param2: Description of second parameter
+        
+    Returns:
+        Dictionary with keys 'success', 'data', 'error'
+        
+    Raises:
+        ValueError: If param1 is empty
+        DatabaseError: If database operation fails
+    """
+    pass
+```
+
+## Code Comments
+
+Explain WHY, not WHAT (code should be self-explanatory):
+
+**✅ Good:**
+```python
+# Calculate prorated nutrition based on quantity multiplier
+total_protein = base_protein * quantity
+```
+
+**❌ Bad:**
+```python
+# Multiply protein by quantity
+total_protein = base_protein * quantity
+```
+
+## Error Handling
+
+- Catch specific exceptions when possible, not bare `Exception`
+- Return structured error responses, not crashes
+- Error messages should be actionable and user-friendly
+- Log errors with context for debugging
+
+**Error Response Pattern:**
+```python
+return {
+    "success": False,
+    "error": "User-friendly error message",
+    "details": {"field": "Additional context"}  # Optional
+}
+```
+
+## Code Organization
+
+- **Imports**: Standard library, third-party, local modules (separated by blank lines)
+- **Grouping**: Group related MCP tools with clear section comments
+- **No hardcoded values**: Use config/constants instead

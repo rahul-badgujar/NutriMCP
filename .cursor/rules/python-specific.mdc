@@ -1,0 +1,163 @@
+---
+description: Python-specific guidelines and best practices
+globs: ["**/*.py"]
+alwaysApply: false
+---
+
+# Python-Specific Guidelines
+
+## Pydantic Models
+
+Use Pydantic for all data validation and serialization:
+
+```python
+from pydantic import BaseModel, Field
+from typing import Optional
+
+class Food(BaseModel):
+    """Database model for a food item."""
+    id: str
+    name: str
+    serving_size: str
+    calories: Optional[float] = None
+    protein: Optional[float] = Field(default=None, gt=0)
+    
+    class Config:
+        """Configuration for the model."""
+        from_attributes = True
+```
+
+**Model validation:**
+- Use `Field()` for constraints (gt, ge, lt, le, min_length, max_length)
+- Provide descriptive field descriptions
+- Use `Optional[T]` for nullable fields
+- Add `class Config` when needed
+
+## Type Hints
+
+Always use type hints from `typing` module:
+
+```python
+from typing import Optional, List, Dict, Tuple, Any
+
+def process_meals(
+    meals: List[Meal],
+    filters: Optional[Dict[str, Any]] = None
+) -> Tuple[int, float]:
+    """Process meals and return count and total calories."""
+    pass
+```
+
+## Imports Organization
+
+Organize imports in three groups (separated by blank lines):
+
+```python
+# Standard library
+import os
+from datetime import datetime, date
+from typing import Optional, List
+
+# Third-party
+from pydantic import BaseModel, Field
+from supabase import Client
+
+# Local modules
+import config
+from models import Food, Meal
+from database import db
+```
+
+## Error Responses
+
+Always return structured responses from MCP tools:
+
+```python
+# Success response
+return {
+    "success": True,
+    "data": result.model_dump(),
+    "message": "Operation completed successfully"
+}
+
+# Error response
+return {
+    "success": False,
+    "error": "User-friendly error message",
+    "details": {"field": "validation_error"}  # Optional
+}
+```
+
+## Async Considerations
+
+- FastMCP tools can be async if needed
+- Database operations can use async Supabase client
+- Keep in mind: async is not always faster for I/O-bound operations
+- Only use async when there's genuine concurrent work to do
+
+## Constants and Configuration
+
+Define constants at module level:
+
+```python
+# At top of module
+UNIT_CONVERSIONS = {
+    "g": 1.0,
+    "kg": 1000.0,
+    "oz": 28.3495,
+}
+
+MAX_SERVING_SIZE = 10000  # Maximum grams per serving
+DEFAULT_PAGE_SIZE = 50
+```
+
+Use environment variables for configuration:
+
+```python
+# config.py
+import os
+from dotenv import load_dotenv
+
+load_dotenv()
+
+SUPABASE_URL = os.getenv("SUPABASE_URL")
+SUPABASE_KEY = os.getenv("SUPABASE_KEY")
+
+if not SUPABASE_URL:
+    raise ValueError("SUPABASE_URL environment variable is required")
+```
+
+## List Comprehensions
+
+Use list comprehensions for simple transformations:
+
+```python
+# Good
+food_ids = [meal.food.id for meal in meal_foods]
+
+# Also good for filtering
+active_meals = [m for m in meals if m.is_active]
+
+# Avoid for complex logic - use regular loops
+```
+
+## Context Managers
+
+Use context managers for resource management:
+
+```python
+with open('migration.sql', 'r') as f:
+    content = f.read()
+```
+
+## F-Strings
+
+Use f-strings for string formatting:
+
+```python
+# Good
+message = f"Created food '{food.name}' with {food.calories} calories"
+
+# Avoid
+message = "Created food '{}' with {} calories".format(food.name, food.calories)
+```
